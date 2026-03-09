@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ARND Admin — Gestion des demandes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111;
+      --surface2: #1a1a1a;
+      --border: rgba(255,255,255,0.08);
+      --white: #fff;
+      --w70: rgba(255,255,255,0.7);
+      --w40: rgba(255,255,255,0.4);
+      --accent: #fff;
+      --green: #4caf80;
+      --orange: #f59e0b;
+      --blue: #60a5fa;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--white); font-family: 'Outfit', sans-serif; font-weight: 300; min-height: 100vh; }
+
+    /* SIDEBAR */
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0; width: 220px;
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 100;
+    }
+    .sidebar-logo {
+      padding: 24px 20px; border-bottom: 1px solid var(--border);
+      font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; letter-spacing: 0.15em;
+    }
+    .sidebar-logo span { display: block; font-size: 0.6rem; letter-spacing: 0.3em; color: var(--w40); text-transform: uppercase; margin-top: 2px; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 4px; cursor: pointer; font-size: 0.82rem; color: var(--w70);
+      transition: all 0.15s; margin-bottom: 2px; border: none; background: none; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--white); }
+    .nav-item.active { background: rgba(255,255,255,0.08); color: var(--white); }
+    .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+    .sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); font-size: 0.65rem; color: var(--w40); letter-spacing: 0.1em; }
+
+    /* MAIN */
+    .main { margin-left: 220px; padding: 32px 36px; }
+
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 32px; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+      padding: 18px 20px;
+    }
+    .stat-label { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.2em; color: var(--w40); margin-bottom: 8px; }
+    .stat-value { font-family: 'Cormorant Garamond', serif; font-size: 2rem; color: var(--white); }
+    .stat-value.green { color: var(--green); }
+    .stat-value.orange { color: var(--orange); }
+    .stat-value.blue { color: var(--blue); }
+    .stat-value.purple { color: var(--purple); }
+
+    /* PAGE TITLE */
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .page-title { font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 400; }
+    .page-subtitle { font-size: 0.75rem; color: var(--w40); margin-top: 2px; letter-spacing: 0.1em; }
+
+    /* FILTERS */
+    .filters { display: flex; gap: 8px; margin-bottom: 20px; }
+    .filter-btn {
+      padding: 7px 16px; border-radius: 2px; font-size: 0.72rem; letter-spacing: 0.12em;
+      text-transform: uppercase; border: 1px solid var(--border); background: var(--surface);
+      color: var(--w40); cursor: pointer; transition: all 0.15s;
+    }
+    .filter-btn:hover { border-color: rgba(255,255,255,0.3); color: var(--white); }
+    .filter-btn.active { background: var(--white); color: #000; border-color: var(--white); }
+
+    /* TABLE */
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      padding: 12px 16px; text-align: left; font-size: 0.62rem;
+      text-transform: uppercase; letter-spacing: 0.2em; color: var(--w40);
+      border-bottom: 1px solid var(--border); font-weight: 500;
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; cursor: pointer; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.03); }
+    td { padding: 14px 16px; font-size: 0.82rem; color: var(--w70); vertical-align: middle; }
+    td strong { color: var(--white); font-weight: 500; }
+    .td-project { max-width: 180px; }
+    .td-project .proj-name { color: var(--white); font-weight: 500; font-size: 0.85rem; }
+    .td-project .proj-lieu { color: var(--w40); font-size: 0.72rem; margin-top: 2px; }
+
+    /* BADGE STATUT */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 20px; font-size: 0.68rem;
+      letter-spacing: 0.05em; font-weight: 500;
+    }
+    .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; }
+    .badge.nouveau    { background: rgba(96,165,250,0.15); color: var(--blue);   }
+    .badge.nouveau::before    { background: var(--blue); }
+    .badge.en_cours   { background: rgba(245,158,11,0.15); color: var(--orange); }
+    .badge.en_cours::before   { background: var(--orange); }
+    .badge.devise     { background: rgba(167,139,250,0.15); color: var(--purple);}
+    .badge.devise::before     { background: var(--purple); }
+    .badge.cloture    { background: rgba(76,175,128,0.15); color: var(--green);  }
+    .badge.cloture::before    { background: var(--green); }
+
+    .lots-preview { font-size: 0.7rem; color: var(--w40); }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      z-index: 200; display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; width: 620px; max-height: 88vh; overflow-y: auto;
+      transform: translateY(16px); transition: transform 0.2s;
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px; border-bottom: 1px solid var(--border); position: sticky; top: 0;
+      background: var(--surface); z-index: 1;
+    }
+    .modal-title { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; }
+    .modal-close { background: none; border: none; color: var(--w40); font-size: 1.2rem; cursor: pointer; padding: 4px 8px; }
+    .modal-close:hover { color: var(--white); }
+    .modal-body { padding: 24px; }
+    .modal-section { margin-bottom: 24px; }
+    .modal-section-title {
+      font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.25em;
+      color: var(--w40); margin-bottom: 12px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .info-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { font-size: 0.75rem; color: var(--w40); }
+    .info-value { font-size: 0.82rem; color: var(--white); text-align: right; }
+    .lots-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .lot-tag { background: rgba(255,255,255,0.06); border: 1px solid var(--border); padding: 4px 10px; border-radius: 2px; font-size: 0.72rem; color: var(--w70); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--w40); margin-bottom: 6px; }
+    .form-group select,
+    .form-group input,
+    .form-group textarea {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      color: var(--white); font-family: 'Outfit', sans-serif; font-size: 0.85rem;
+      padding: 10px 12px; border-radius: 2px; outline: none;
+    }
+    .form-group select:focus,
+    .form-group input:focus,
+    .form-group textarea:focus { border-color: var(--white); }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .modal-footer {
+      padding: 16px 24px; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0;
+      background: var(--surface);
+    }
+    .btn { padding: 10px 20px; border-radius: 2px; font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase; cursor: pointer; border: none; transition: all 0.15s; font-family: 'Outfit', sans-serif; }
+    .btn-primary { background: var(--white); color: #000; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-danger { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid var(--red); }
+    .btn-danger:hover { background: var(--red); color: #fff; }
+    .btn-ghost { background: none; border: 1px solid var(--border); color: var(--w70); }
+    .btn-ghost:hover { border-color: var(--white); color: var(--white); }
+
+    /* EMPTY */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--w40); }
+    .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+    .empty-text { font-size: 0.85rem; }
+
+    /* REFRESH */
+    .refresh-btn {
+      background: none; border: 1px solid var(--border); color: var(--w40);
+      padding: 8px 14px; border-radius: 2px; cursor: pointer; font-size: 0.72rem;
+      letter-spacing: 0.1em; text-transform: uppercase; transition: all 0.15s;
+    }
+    .refresh-btn:hover { border-color: var(--white); color: var(--white); }
+
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface2); border: 1px solid var(--border);
+      padding: 12px 20px; border-radius: 4px; font-size: 0.8rem;
+      z-index: 999; transform: translateY(60px); opacity: 0; transition: all 0.25s;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: var(--green); }
+    .toast.error { border-color: var(--red); }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    ARND <strong>Solutions</strong>
+    <span>Interface d'administration</span>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" onclick="showSection('demandes')">
+      <span class="nav-icon">◈</span> Demandes
+    </button>
+    <button class="nav-item" onclick="showSection('stats')">
+      <span class="nav-icon">◇</span> Statistiques
+    </button>
+  </nav>
+  <div class="sidebar-footer">ARND Solutions © 2025</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- STATS ROW -->
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card"><div class="stat-label">Total demandes</div><div class="stat-value" id="s-total">—</div></div>
+    <div class="stat-card"><div class="stat-label">Nouvelles</div><div class="stat-value blue" id="s-new">—</div></div>
+    <div class="stat-card"><div class="stat-label">En cours</div><div class="stat-value orange" id="s-encours">—</div></div>
+    <div class="stat-card"><div class="stat-label">Devisées</div><div class="stat-value purple" id="s-devise">—</div></div>
+    <div class="stat-card"><div class="stat-label">CA clôturé</div><div class="stat-value green" id="s-ca">—</div></div>
+  </div>
+
+  <!-- SECTION DEMANDES -->
+  <div id="section-demandes">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Demandes DCE</div>
+        <div class="page-subtitle">Gestion et suivi des demandes clients</div>
+      </div>
+      <button class="refresh-btn" onclick="loadAll()">↻ Actualiser</button>
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active" onclick="filterBy('tous', this)">Toutes</button>
+      <button class="filter-btn" onclick="filterBy('Nouveau', this)">Nouvelles</button>
+      <button class="filter-btn" onclick="filterBy('En cours', this)">En cours</button>
+      <button class="filter-btn" onclick="filterBy('Devisé', this)">Devisées</button>
+      <button class="filter-btn" onclick="filterBy('Clôturé', this)">Clôturées</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Date</th>
+            <th>Client</th>
+            <th>Projet</th>
+            <th>Lots</th>
+            <th>Délai</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="7" style="text-align:center;padding:40px;color:rgba(255,255,255,0.3);">Chargement…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL DÉTAIL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Détail de la demande</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="btnDelete">Supprimer</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" id="btnSave">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let allDemandes = [];
+  let currentFilter = 'tous';
+  let currentId = null;
+
+  // ─── INIT ─────────────────────────────────────────────
+  loadAll();
+
+  async function loadAll() {
+    await Promise.all([loadStats(), loadDemandes()]);
+  }
+
+  // ─── STATS ────────────────────────────────────────────
+  async function loadStats() {
+    try {
+      const res = await fetch('/api/admin/stats');
+      const data = await res.json();
+      if (!data.success) return;
+      const s = data.stats;
+      document.getElementById('s-total').textContent   = s.total   || 0;
+      document.getElementById('s-new').textContent     = s.nouveaux || 0;
+      document.getElementById('s-encours').textContent = s.en_cours || 0;
+      document.getElementById('s-devise').textContent  = s.devises  || 0;
+      document.getElementById('s-ca').textContent      = s.chiffre_affaires ? `${Math.round(s.chiffre_affaires).toLocaleString('fr-FR')} €` : '0 €';
+    } catch(e) { console.error(e); }
+  }
+
+  // ─── DEMANDES ─────────────────────────────────────────
+  async function loadDemandes() {
+    try {
+      const res = await fetch('/api/admin/demandes');
+      const data = await res.json();
+      if (!data.success) return;
+      allDemandes = data.demandes;
+      renderTable(allDemandes);
+    } catch(e) {
+      document.getElementById('tableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#ef4444;">Erreur de chargement</td></tr>';
+    }
+  }
+
+  function renderTable(demandes) {
+    const tbody = document.getElementById('tableBody');
+    if (demandes.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">◇</div><div class="empty-text">Aucune demande trouvée</div></div></td></tr>`;
+      return;
+    }
+
+    const filtered = currentFilter === 'tous' ? demandes : demandes.filter(d => d.statut === currentFilter);
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">◇</div><div class="empty-text">Aucune demande dans cette catégorie</div></div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(d => {
+      const date = new Date(d.created_at).toLocaleDateString('fr-FR', { day:'2-digit', month:'short', year:'numeric' });
+      const badgeClass = { 'Nouveau':'nouveau', 'En cours':'en_cours', 'Devisé':'devise', 'Clôturé':'cloture' }[d.statut] || 'nouveau';
+      const nbLots = Array.isArray(d.lots) ? d.lots.length : 0;
+      return `
+        <tr onclick="openDemande(${d.id})">
+          <td><strong>#${d.id}</strong></td>
+          <td>${date}</td>
+          <td><strong>${d.client_nom}</strong><br/><span style="font-size:0.72rem;color:rgba(255,255,255,0.4)">${d.qualite || ''}</span></td>
+          <td class="td-project">
+            <div class="proj-name">${d.projet_nom}</div>
+            <div class="proj-lieu">${d.projet_lieu}</div>
+          </td>
+          <td><span class="lots-preview">${nbLots} lot${nbLots > 1 ? 's' : ''}</span></td>
+          <td style="font-size:0.72rem">${d.delai ? d.delai.split('(')[0].trim() : '—'}</td>
+          <td><span class="badge ${badgeClass}">${d.statut}</span></td>
+        </tr>`;
+    }).join('');
+  }
+
+  function filterBy(statut, btn) {
+    currentFilter = statut;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTable(allDemandes);
+  }
+
+  // ─── MODAL ────────────────────────────────────────────
+  async function openDemande(id) {
+    currentId = id;
+    const res  = await fetch(`/api/admin/demandes/${id}`);
+    const data = await res.json();
+    if (!data.success) return;
+    const d = data.demande;
+
+    document.getElementById('modalTitle').textContent = `Demande #${d.id} — ${d.projet_nom}`;
+
+    const exigences = [
+      d.req_re2020 && 'RE 2020', d.req_pmr && 'PMR', d.req_hqe && 'HQE/BBC',
+      d.req_acou && 'Acoustique renforcée', d.req_secu && 'Sécurité incendie'
+    ].filter(Boolean).join(', ') || '—';
+
+    document.getElementById('modalBody').innerHTML = `
+      <div class="modal-section">
+        <div class="modal-section-title">Informations client</div>
+        <div class="info-row"><span class="info-label">Entreprise</span><span class="info-value">${d.client_nom}</span></div>
+        <div class="info-row"><span class="info-label">Contact</span><span class="info-value">${d.contact_nom}</span></div>
+        <div class="info-row"><span class="info-label">Email</span><span class="info-value">${d.contact_email}</span></div>
+        <div class="info-row"><span class="info-label">Téléphone</span><span class="info-value">${d.contact_tel || '—'}</span></div>
+        <div class="info-row"><span class="info-label">Qualité</span><span class="info-value">${d.qualite || '—'}</span></div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Projet</div>
+        <div class="info-row"><span class="info-label">Nom</span><span class="info-value">${d.projet_nom}</span></div>
+        <div class="info-row"><span class="info-label">Localisation</span><span class="info-value">${d.projet_lieu}</span></div>
+        <div class="info-row"><span class="info-label">Type</span><span class="info-value">${d.type_batiment || '—'}</span></div>
+        <div class="info-row"><span class="info-label">Surface</span><span class="info-value">${d.surface ? d.surface + ' m²' : '—'}</span></div>
+        <div class="info-row"><span class="info-label">Marché</span><span class="info-value">${d.marche || '—'}</span></div>
+        <div class="info-row"><span class="info-label">Niveau</span><span class="info-value">${d.niveau || '—'}</span></div>
+        <div class="info-row"><span class="info-label">Délai souhaité</span><span class="info-value">${d.delai || '—'}</span></div>
+        <div class="info-row"><span class="info-label">Exigences</span><span class="info-value">${exigences}</span></div>
+        ${d.projet_notes ? `<div class="info-row" style="flex-direction:column;align-items:flex-start;gap:6px"><span class="info-label">Notes</span><span class="info-value" style="text-align:left;font-size:0.78rem;color:rgba(255,255,255,0.6)">${d.projet_notes}</span></div>` : ''}
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Lots sélectionnés (${d.lots.length})</div>
+        <div class="lots-list">
+          ${d.lots.map(l => `<span class="lot-tag">LOT ${l.num} — ${l.name}</span>`).join('')}
+        </div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Pièces demandées</div>
+        <div class="lots-list">
+          ${d.pieces.map(p => `<span class="lot-tag">${p}</span>`).join('')}
+        </div>
+      </div>
+      ${d.fichiers && d.fichiers.length > 0 ? `
+      <div class="modal-section">
+        <div class="modal-section-title">Fichiers joints (${d.fichiers.length})</div>
+        <div class="lots-list">
+          ${d.fichiers.map(f => `<span class="lot-tag">📎 ${f}</span>`).join('')}
+        </div>
+      </div>` : ''}
+      <div class="modal-section">
+        <div class="modal-section-title">Gestion interne</div>
+        <div class="form-group">
+          <label>Statut</label>
+          <select id="edit-statut">
+            <option ${d.statut==='Nouveau'?'selected':''}>Nouveau</option>
+            <option ${d.statut==='En cours'?'selected':''}>En cours</option>
+            <option ${d.statut==='Devisé'?'selected':''}>Devisé</option>
+            <option ${d.statut==='Clôturé'?'selected':''}>Clôturé</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Montant devis (€ HT)</label>
+          <input type="number" id="edit-montant" value="${d.devis_montant || ''}" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Notes internes</label>
+          <textarea id="edit-notes" placeholder="Vos notes sur cette demande…">${d.notes_internes || ''}</textarea>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btnSave').onclick   = () => saveDemande(id);
+    document.getElementById('btnDelete').onclick = () => deleteDemande(id);
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeModal(e) {
+    if (e && e.target !== document.getElementById('modalOverlay')) return;
+    document.getElementById('modalOverlay').classList.remove('open');
+    currentId = null;
+  }
+
+  async function saveDemande(id) {
+    const statut         = document.getElementById('edit-statut').value;
+    const notes_internes = document.getElementById('edit-notes').value;
+    const devis_montant  = parseFloat(document.getElementById('edit-montant').value) || null;
+
+    const res  = await fetch(`/api/admin/demandes/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ statut, notes_internes, devis_montant })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast('✓ Demande mise à jour', 'success');
+      closeModal();
+      loadAll();
+    } else {
+      showToast('Erreur lors de la sauvegarde', 'error');
+    }
+  }
+
+  async function deleteDemande(id) {
+    if (!confirm(`Supprimer définitivement la demande #${id} ?`)) return;
+    const res  = await fetch(`/api/admin/demandes/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      showToast('Demande supprimée', 'success');
+      closeModal();
+      loadAll();
+    }
+  }
+
+  function showSection(s) {
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+  }
+
+  function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    setTimeout(() => t.className = 'toast', 3500);
+  }
+</script>
+</body>
+</html>
